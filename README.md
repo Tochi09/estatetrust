@@ -28,9 +28,11 @@ This guide covers local setup, offline defense preparation, and deployment to Re
    Copy-Item client\.env.example client\.env
    ```
 
-3. Ensure MongoDB is running locally. The provided server example uses `mongodb://127.0.0.1:27017/estatetrust`. If using Atlas instead, replace `MONGO_URI` in `server\.env` with your Atlas connection string.
+3. Configure email delivery in `server\.env` with a Gmail address and a Gmail app password in `EMAIL_USER` and `EMAIL_PASS`. Use an app password rather than your regular Gmail password. These settings are local secrets and must not be committed.
 
-4. Seed the database with demo data:
+4. Ensure MongoDB is running locally. The provided server example uses `mongodb://127.0.0.1:27017/estatetrust`. If using Atlas instead, replace `MONGO_URI` in `server\.env` with your Atlas connection string.
+
+5. Seed the database with demo data:
 
    ```powershell
    npm run seed --prefix server
@@ -38,7 +40,7 @@ This guide covers local setup, offline defense preparation, and deployment to Re
 
    **Warning:** seeding deletes existing users, properties, reviews, and negotiations in the configured database before creating the demo data. Use a disposable database when reseeding.
 
-5. Start both apps with one command:
+6. Start both apps with one command:
 
    ```powershell
    .\start-local.bat
@@ -73,6 +75,7 @@ The seed also creates a second Seller (`ngozi@example.com`) and two additional S
    - `MONGO_URI`: your MongoDB Atlas connection string
    - `JWT_SECRET`: a unique, long random secret
    - `CLIENT_URL`: the Vercel production origin, for example `https://your-estatetrust.vercel.app`
+   - `EMAIL_USER` and `EMAIL_PASS`: Gmail account and app password used to send verification codes
    - `NODE_ENV`: `production`
    Render sets `PORT` for the running service; the server uses that value automatically.
 5. Deploy and confirm that the service root URL displays `EstateTrust API Running`.

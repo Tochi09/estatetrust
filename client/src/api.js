@@ -12,6 +12,11 @@ export const apiFetch = async (endpoint, options = {}) => {
   }
   const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Request failed');
+  if (!res.ok) {
+    const error = new Error(data.message || 'Request failed');
+    error.status = res.status;
+    error.data = data;
+    throw error;
+  }
   return data;
 };

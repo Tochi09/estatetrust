@@ -32,7 +32,17 @@ export default function AuthScreens({ onAuthSuccess }) {
       localStorage.setItem('et_token', data.token);
       localStorage.setItem('et_user', JSON.stringify(data.user));
       onAuthSuccess(data.user);
-    } catch (err) { setError(err.message); } finally { setLoading(false); }
+    } catch (err) {
+      if (err.status === 403 && err.data?.requiresVerification) {
+        setForm((current) => ({ ...current, email: err.data.email || current.email }));
+        setOtp(Array(6).fill(''));
+        setError('');
+        setInfo('We’ve sent a 6-digit verification code to your email.');
+        setScreen('verify');
+      } else {
+        setError(err.message);
+      }
+    } finally { setLoading(false); }
   };
 
   const handleRegister = async (e) => {
@@ -44,14 +54,27 @@ export default function AuthScreens({ onAuthSuccess }) {
         method: 'POST',
         body: JSON.stringify({ ...form, role: selectedRole }),
       });
-      setInfo(data.devCode ? `Code sent to ${data.email}. (Demo OTP: ${data.devCode})` : `A verification code was sent to ${data.email}.`);
-      setOtp(data.devCode?.split('') || Array(6).fill(''));
+      if (!data.requiresVerification) throw new Error(data.message || 'Could not start email verification.');
+      setForm((current) => ({ ...current, email: data.email || current.email }));
+      setInfo(data.message || 'Verification code sent to your email.');
+      setOtp(Array(6).fill(''));
       setScreen('verify');
-    } catch (err) { setError(err.message); } finally { setLoading(false); }
+    } catch (err) {
+      if (err.data?.requiresVerification) {
+        setForm((current) => ({ ...current, email: err.data.email || current.email }));
+        setOtp(Array(6).fill(''));
+        setInfo(err.message);
+        setScreen('verify');
+      } else {
+        setError(err.message);
+      }
+    } finally { setLoading(false); }
   };
 
   const handleVerify = async (e) => {
-    e.preventDefault(); setError(''); setLoading(true);
+    e.preventDefault(); setError('');
+    if (otp.join('').length !== 6) return setError('Enter the complete 6-digit verification code.');
+    setLoading(true);
     try {
       const data = await apiFetch('/auth/verify-email', {
         method: 'POST',
@@ -66,8 +89,10 @@ export default function AuthScreens({ onAuthSuccess }) {
     if (cooldown > 0) return;
     try {
       const data = await apiFetch('/auth/resend-code', { method: 'POST', body: JSON.stringify({ email: form.email }) });
-      setInfo(data.devCode ? `New code sent! (Demo OTP: ${data.devCode})` : 'A new verification code was sent.');
-      setOtp(data.devCode?.split('') || Array(6).fill('')); setCooldown(30);
+      setInfo(data.message || 'A new verification code was sent.');
+      setOtp(Array(6).fill(''));
+      setCooldown(30);
+      setError('');
     } catch (err) { setError(err.message); }
   };
 
@@ -103,10 +128,10 @@ export default function AuthScreens({ onAuthSuccess }) {
             <img src="/logo.jpg" alt="EstateTrust Real Estate" className="h-28 w-44 object-contain drop-shadow-sm sm:h-32 sm:w-52" />
           </div>
           <h1 className="screen-title mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
-            {screen === 'login' ? 'Welcome back' : screen === 'signup' ? 'Create account' : screen === 'verify' ? 'Verify your email' : screen === 'forgot' ? 'Forgot password' : 'Change password'}
+            {screen === 'login' ? 'Welcome back' : screen === 'signup' ? 'Create account' : screen === 'verify' ? 'Verify Your Email' : screen === 'forgot' ? 'Forgot password' : 'Change password'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            {screen === 'login' ? 'Choose how you want to sign in.' : screen === 'signup' ? "We'll send a code to verify your email." : screen === 'verify' ? `Enter the 6-digit code sent to ${form.email}` : 'Enter your email and reset details.'}
+            {screen === 'login' ? 'Choose how you want to sign in.' : screen === 'signup' ? "We'll send a code to verify your email." : screen === 'verify' ? 'Enter the 6-digit code sent to your email address.' : 'Enter your email and reset details.'}
           </p>
         </div>
         {error && <div className="mb-3 p-3 rounded-xl bg-rose-50 text-rose-700 text-xs">{error}</div>}
@@ -166,6 +191,9 @@ export default function AuthScreens({ onAuthSuccess }) {
 
         {screen === 'verify' && (
           <form onSubmit={handleVerify} className="space-y-4">
+            <div className="rounded-xl border border-[#C59B27]/30 bg-[#FAF5E8] px-3 py-2.5 text-center text-sm font-semibold text-[#0B1F3A]">
+              {form.email}
+            </div>
             <div className="otp-inputs flex justify-center gap-2">
               {otp.map((d, i) => (
                 <input
@@ -174,11 +202,28 @@ export default function AuthScreens({ onAuthSuccess }) {
                   inputMode="numeric"
                   maxLength={1}
                   value={d}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+                    if (!pasted) return;
+                    e.preventDefault();
+                    const digits = Array(6).fill('');
+                    [...pasted].forEach((digit, index) => { digits[index] = digit; });
+                    setOtp(digits);
+                    e.currentTarget.parentElement?.querySelectorAll('input')[Math.min(pasted.length, 5)]?.focus();
+                  }}
                   onChange={(e) => {
                     const n = [...otp];
-                    n[i] = e.target.value.replace(/\D/g, '').slice(-1);
+                    const digits = e.target.value.replace(/\D/g, '');
+                    if (digits.length > 1) {
+                      [...digits.slice(0, otp.length)].forEach((digit, index) => { n[index] = digit; });
+                    } else {
+                      n[i] = digits;
+                    }
                     setOtp(n);
-                    if (n[i] && i < otp.length - 1) e.currentTarget.nextElementSibling?.focus();
+                    if (digits && i < otp.length - 1) {
+                      const nextIndex = digits.length > 1 ? Math.min(digits.length, otp.length - 1) : i + 1;
+                      e.currentTarget.parentElement?.querySelectorAll('input')[nextIndex]?.focus();
+                    }
                   }}
                   onKeyDown={(e) => {
                     if (e.key === 'Backspace' && !otp[i] && i > 0) e.currentTarget.previousElementSibling?.focus();
@@ -187,8 +232,8 @@ export default function AuthScreens({ onAuthSuccess }) {
                 />
               ))}
             </div>
-            <button type="submit" className="primary-action w-full py-3 rounded-xl text-sm cursor-pointer">Verify and continue</button>
-            <p className="text-center text-xs"><button type="button" onClick={handleResend} className="text-[#5B5BD6] underline cursor-pointer">{cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}</button></p>
+            <button type="submit" disabled={loading || otp.join('').length !== 6} className="primary-action w-full py-3 rounded-xl text-sm cursor-pointer">{loading ? 'Verifying…' : 'Verify & Continue'}</button>
+            <p className="text-center text-xs"><button type="button" disabled={loading || cooldown > 0} onClick={handleResend} className="font-semibold text-[#85630F] underline disabled:cursor-not-allowed disabled:opacity-60">{cooldown > 0 ? `Resend Code in ${cooldown}s` : 'Resend Code'}</button></p>
           </form>
         )}
 

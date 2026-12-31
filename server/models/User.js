@@ -6,7 +6,7 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true },
   role: { type: String, enum: ['Customer', 'Seller', 'Sales Rep', 'Officer', 'Admin'], default: 'Customer' },
   officerId: { type: String, default: '' },
-  isVerified: { type: Boolean, default: false },
+  isVerified: { type: Boolean, default: true },
   verificationCode: { type: String, default: '' },
   verificationCodeExpires: { type: Date },
   resetCode: { type: String, default: '' },
