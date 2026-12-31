@@ -3,6 +3,7 @@ const negotiationSchema = new mongoose.Schema({
   property: { type: mongoose.Schema.Types.ObjectId, ref: 'Property', required: true },
   customer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   salesRepName: { type: String, default: 'Ibrahim Musa' },
+  lastSellerViewedAt: { type: Date },
   offeredPrice: { type: Number },
   dealStatus: { type: String, enum: ['Open', 'Accepted', 'Declined'], default: 'Open' },
   messages: [{

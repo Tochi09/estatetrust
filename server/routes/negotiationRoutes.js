@@ -15,6 +15,10 @@ const canAccessThread = (thread, user) => {
     const assignedRep = thread.property?.salesRep;
     return assignedRep?.toString() === user._id.toString();
   }
+  if (user.role === 'Seller') {
+    const propertySeller = thread.property?.seller;
+    return propertySeller?.toString() === user._id.toString();
+  }
   return false;
 };
 
@@ -31,6 +35,9 @@ router.get('/', protect, async (req, res) => {
     } else if (req.user.role === 'Sales Rep') {
       const propertyIds = await Property.find({ salesRep: req.user._id }).distinct('_id');
       threads = await populateThread(Negotiation.find({ property: { $in: propertyIds } }).sort({ updatedAt: -1 }));
+    } else if (req.user.role === 'Seller') {
+      const propertyIds = await Property.find({ seller: req.user._id }).distinct('_id');
+      threads = await populateThread(Negotiation.find({ property: { $in: propertyIds } }).sort({ updatedAt: -1 }));
     } else if (req.user.role === 'Admin') {
       threads = await populateThread(Negotiation.find().sort({ updatedAt: -1 }));
     } else {
@@ -42,7 +49,7 @@ router.get('/', protect, async (req, res) => {
 
 router.get('/property/:propertyId', protect, async (req, res) => {
   try {
-    if (!['Customer', 'Sales Rep', 'Admin'].includes(req.user.role)) return res.status(403).json({ message: 'Access denied' });
+    if (!['Customer', 'Sales Rep', 'Seller', 'Admin'].includes(req.user.role)) return res.status(403).json({ message: 'Access denied' });
     if (req.user.role === 'Customer') {
       const property = await Property.findById(req.params.propertyId);
       if (!property) return res.status(404).json({ message: 'Property not found' });
@@ -60,7 +67,11 @@ router.get('/property/:propertyId', protect, async (req, res) => {
       return res.json(await populateThread(Negotiation.findById(thread._id)));
     }
 
-    const thread = await populateThread(Negotiation.findOne({ property: req.params.propertyId }).sort({ updatedAt: -1 }));
+    const threadFilter = { property: req.params.propertyId };
+    if (req.user.role === 'Seller') {
+      threadFilter.property = { $in: await Property.find({ seller: req.user._id }).distinct('_id') };
+    }
+    const thread = await populateThread(Negotiation.findOne(threadFilter).sort({ updatedAt: -1 }));
     if (!thread || !canAccessThread(thread, req.user)) return res.status(404).json({ message: 'Negotiation not found' });
     res.json(thread);
   } catch (err) { res.status(500).json({ message: err.message }); }
@@ -84,7 +95,7 @@ router.post('/:id/message', protect, async (req, res) => {
     const messageText = offerAmount !== undefined
       ? `My offer is NGN ${Number(offerAmount).toLocaleString()}.`
       : text.trim();
-    const senderRole = req.user.role === 'Customer' ? 'Customer' : 'Sales Rep';
+    const senderRole = req.user.role === 'Customer' ? 'Customer' : req.user.role === 'Seller' ? 'Seller' : 'Sales Rep';
     thread.messages.push({ senderRole, senderName: req.user.fullName, text: messageText });
     if (offerAmount !== undefined) {
       thread.offeredPrice = Number(offerAmount);
@@ -93,6 +104,19 @@ router.post('/:id/message', protect, async (req, res) => {
     }
     await thread.save();
     res.json(await populateThread(Negotiation.findById(thread._id)));
+  } catch (err) { res.status(500).json({ message: err.message }); }
+});
+
+router.patch('/:id/read', protect, async (req, res) => {
+  try {
+    const thread = await populateThread(Negotiation.findById(req.params.id));
+    if (!thread) return res.status(404).json({ message: 'Negotiation not found' });
+    if (req.user.role !== 'Seller' || !canAccessThread(thread, req.user)) {
+      return res.status(403).json({ message: 'Only the listing seller can mark this inquiry as read' });
+    }
+    thread.lastSellerViewedAt = new Date();
+    await thread.save();
+    res.json({ message: 'Inquiry marked as read' });
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 

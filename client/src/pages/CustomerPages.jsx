@@ -8,9 +8,27 @@ const getLocalDate = () => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 };
 
+const LOCAL_AREAS = {
+  Lagos: [
+    { label: 'All Lagos', value: 'All' },
+    { label: 'Island', value: 'Island' },
+    { label: 'Mainland', value: 'Mainland' },
+    { label: 'Lekki', value: 'Lekki' },
+    { label: 'Yaba', value: 'Yaba' },
+    { label: 'Epe', value: 'Epe' },
+  ],
+  Abuja: [
+    { label: 'All Abuja', value: 'All' },
+    { label: 'Maitama', value: 'Maitama' },
+    { label: 'Wuse', value: 'Wuse' },
+    { label: 'Gwarinpa', value: 'Gwarinpa' },
+    { label: 'Jabi', value: 'Jabi' },
+  ],
+};
+
 export function FindHomePage({ onOpenNegotiation }) {
   const [properties, setProperties] = useState([]);
-  const [filters, setFilters] = useState({ location: 'All', type: 'All', bedrooms: 'All', search: '' });
+  const [filters, setFilters] = useState({ state: 'All', area: 'All', type: 'All', bedrooms: 'All', search: '' });
   const [bookingProp, setBookingProp] = useState(null);
   const [bookingForm, setBookingForm] = useState({ date: '', timeSlot: '10:00 AM', note: '' });
   const [msg, setMsg] = useState('');
@@ -50,57 +68,68 @@ export function FindHomePage({ onOpenNegotiation }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4 overflow-x-hidden">
       <div className="space-y-1">
-        <h1 className="screen-title">Find a home</h1>
+        <h1 className="screen-title break-words">Find a home</h1>
         <p className="screen-subtitle">Browse verified properties and find a place that feels like yours.</p>
       </div>
       {msg && <div role="status" className="surface-card p-3 text-xs font-medium text-emerald-700">{msg}</div>}
       {error && <div role="alert" className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs">{error}</div>}
 
       {/* Filter Bar */}
-      <div className="surface-card p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <input aria-label="Search area" placeholder="Search area..." value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} className="form-control col-span-2 px-3 py-2 text-xs sm:col-span-1" />
-        <select aria-label="Filter by location" value={filters.location} onChange={(e) => setFilters({ ...filters, location: e.target.value })} className="form-control px-3 py-2 text-xs">
-          <option value="All">All locations</option>
-          <option value="Lekki">Lekki</option>
-          <option value="Yaba">Yaba</option>
-          <option value="Epe">Epe</option>
+      <div className="surface-card filter-grid min-w-0 p-3 sm:p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <input aria-label="Search area" placeholder="Search area..." value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value })} className="form-control col-span-full px-3 py-2 text-xs sm:col-span-1" />
+        <select aria-label="Filter by state" value={filters.state} onChange={(e) => setFilters({ ...filters, state: e.target.value, area: 'All' })} className="form-control min-w-0 px-2 sm:px-3 py-2 text-xs">
+          <option value="All">All States</option>
+          <option value="Lagos">Lagos</option>
+          <option value="Abuja">Abuja</option>
         </select>
-        <select aria-label="Filter by property type" value={filters.type} onChange={(e) => setFilters({ ...filters, type: e.target.value })} className="form-control px-3 py-2 text-xs">
+        <select aria-label="Filter by property type" value={filters.type} onChange={(e) => setFilters({ ...filters, type: e.target.value })} className="form-control min-w-0 px-2 sm:px-3 py-2 text-xs">
           <option value="All">All types</option>
           <option value="House for sale">House for sale</option>
           <option value="Flat for rent">Flat for rent</option>
           <option value="Land for sale">Land for sale</option>
         </select>
-        <select aria-label="Filter by bedrooms" value={filters.bedrooms} onChange={(e) => setFilters({ ...filters, bedrooms: e.target.value })} className="form-control px-3 py-2 text-xs">
+        <select aria-label="Filter by bedrooms" value={filters.bedrooms} onChange={(e) => setFilters({ ...filters, bedrooms: e.target.value })} className="form-control min-w-0 px-2 sm:px-3 py-2 text-xs">
           <option value="All">Any beds</option>
           <option value="2">2+ beds</option>
           <option value="3">3+ beds</option>
           <option value="4">4+ beds</option>
         </select>
+        {filters.state !== 'All' && (
+          <div className="col-span-full min-w-0 border-t border-[#C59B27]/20 pt-2.5">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Local area</p>
+            <div className="flex max-w-full gap-1.5 overflow-x-auto pb-1 sm:flex-wrap">
+              {LOCAL_AREAS[filters.state].map((area) => (
+                <button key={`${filters.state}-${area.label}`} type="button" onClick={() => setFilters({ ...filters, area: area.value })} aria-pressed={filters.area === area.value} className={`shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C59B27] ${filters.area === area.value ? 'border-[#0B1F3A] bg-[#0B1F3A] text-[#D4AF37]' : 'border-[#C59B27]/30 bg-white text-[#0B1F3A] hover:border-[#C59B27] hover:bg-[#FAF9F6]'}`}>
+                  {area.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Property Cards */}
       <div className="grid sm:grid-cols-2 gap-4 list-stagger">
         {properties.map((p, idx) => (
-          <div key={p._id} data-interactive="true" className="surface-card p-4 space-y-3">
+          <div key={p._id} data-interactive="true" className="surface-card p-4 space-y-3 shadow-sm">
             {p.images?.[0] ? <img src={`${FILE_BASE}${p.images[0]}`} alt={p.title} className="w-full h-44 object-cover rounded-xl" /> : <HouseIllustration variant={idx + 1} />}
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="font-bold text-base">{p.title}</h3>
+                <h3 className="property-title font-bold text-base">{p.title}</h3>
                 <p className="text-xs text-slate-500">{p.address}</p>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3" /> Verified
+              <span className="px-2.5 py-1 rounded-full border border-[#C59B27]/30 bg-[#FAF5E8] text-[#85630F] text-[11px] font-semibold flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3" /> Verified title
               </span>
             </div>
-            <div className="text-lg font-extrabold text-[#5B5BD6]">
+            <div className="text-lg font-extrabold text-[#0B1F3A]">
               ₦{Number(p.price).toLocaleString()} <span className="text-xs font-normal text-slate-400">{p.pricePeriod}</span>
             </div>
-            <div className="flex gap-2 pt-1">
+            <div className="property-actions flex gap-2 pt-1">
               <button onClick={() => setBookingProp(p)} className="primary-action flex-1 py-2 rounded-xl text-xs cursor-pointer">Book inspection</button>
-              <button onClick={() => onOpenNegotiation(p)} className="flex-1 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer hover:border-indigo-300 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">Negotiate price</button>
+              <button onClick={() => onOpenNegotiation(p)} className="flex-1 py-2 rounded-xl border border-[#C59B27]/30 bg-white text-xs font-semibold text-[#0B1F3A] cursor-pointer hover:border-[#C59B27] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">Negotiate price</button>
             </div>
           </div>
         ))}
@@ -425,7 +454,7 @@ export function ReviewsPage({ user }) {
         <h1 className="screen-title">Customer reviews</h1>
         <p className="screen-subtitle">Feedback from verified buyers and tenants across your properties.</p>
       </div>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+      <div className="stats-grid grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         <div className="stat-card p-3.5"><div className="text-[11px] text-slate-500">Average rating</div><div className="mt-1 flex items-center gap-1 text-xl font-extrabold text-[#5B5BD6]"><Star className="h-4 w-4 fill-amber-400 text-amber-400" />{data.averageRating}</div></div>
         <div className="stat-card p-3.5"><div className="text-[11px] text-slate-500">Total reviews</div><div className="mt-1 text-xl font-extrabold">{data.totalReviews}</div></div>
         {user?.role === 'Seller' && <div className="stat-card col-span-2 p-3.5 sm:col-span-1"><div className="text-[11px] text-slate-500">Awaiting response</div><div className="mt-1 text-xl font-extrabold text-violet-600">{data.reviews.filter((review) => !review.sellerReply).length}</div></div>}

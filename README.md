@@ -1,6 +1,10 @@
 # EstateTrust
 
-EstateTrust is a React/Vite frontend with an Express/MongoDB API. This guide covers local setup, offline defense preparation, and deployment to Render and Vercel.
+EstateTrust Real Estate is a React/Vite frontend with an Express/MongoDB API and a navy-and-champagne visual identity.
+
+The app includes role-specific Customer, Seller, Sales Rep, Officer, and Admin workflows; State and Local Area property discovery for Lagos and Abuja; seller booking/inquiry activity with customer chat; and admin property status controls. Public registration is available for Customer, Seller, Sales Rep, and Officer accounts. Admin accounts must be provisioned by an existing administrator; choosing Admin on the sign-in form only signs in an existing Admin account.
+
+This guide covers local setup, offline defense preparation, and deployment to Render and Vercel.
 
 ## Requirements
 

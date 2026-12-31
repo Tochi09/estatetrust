@@ -3,6 +3,7 @@ const propertySchema = new mongoose.Schema({
   title: { type: String, required: true },
   description: { type: String, default: '' },
   location: { type: String, required: true },
+  state: { type: String, enum: ['Lagos', 'Abuja'], default: 'Lagos' },
   address: { type: String, required: true },
   price: { type: Number, required: true },
   listingCategory: { type: String, enum: ['House for sale', 'Flat for rent', 'Land for sale', 'Shop', 'Duplex'], default: 'House for sale' },

@@ -27,7 +27,7 @@ const seedData = async () => {
 
     const verifiedDuplex = await Property.create({
       title: '4-bedroom duplex, Lekki', description: 'Modern luxury 4-bedroom detached duplex with POP finishing, fitted kitchen, and verified C of O.',
-      location: 'Lekki', address: 'Admiralty Way, Lekki Phase 1, Lagos', price: 145000000, listingCategory: 'House for sale',
+      location: 'Lekki', state: 'Lagos', address: 'Admiralty Way, Lekki Phase 1, Lagos', price: 145000000, listingCategory: 'House for sale',
       pricePeriod: 'total', bedrooms: 4, bathrooms: 4, size: '648 sqm', seller: sellerAdebayo._id, salesRep: repIbrahim._id, status: 'Verified',
       documents: { govId: { status: 'Uploaded' }, cOfO: { status: 'Uploaded' }, surveyPlan: { status: 'Uploaded' }, deedOfAssignment: { status: 'Uploaded' } },
       registryComparison: { registryReference: 'LAG/2021/04418', registeredOwner: 'Adebayo Johnson', plotSize: '648 sqm' },
@@ -37,14 +37,14 @@ const seedData = async () => {
 
     await Property.create({
       title: '3-bedroom flat', description: 'Spacious newly renovated 3-bedroom apartment in a gated estate in Yaba.',
-      location: 'Yaba', address: 'Yaba, for rent', price: 2800000, listingCategory: 'Flat for rent',
+      location: 'Yaba', state: 'Lagos', address: 'Yaba, Lagos, for rent', price: 2800000, listingCategory: 'Flat for rent',
       pricePeriod: 'per year', bedrooms: 3, bathrooms: 3, size: '250 sqm', seller: sellerAdebayo._id, salesRep: repChioma._id, status: 'Verified',
       documents: { govId: { status: 'Uploaded' }, cOfO: { status: 'Uploaded' }, surveyPlan: { status: 'Uploaded' }, deedOfAssignment: { status: 'Uploaded' } },
     });
 
     await Property.create({
       title: '4-bedroom duplex, Lekki, for sale', description: 'Newly completed duplex awaiting final deed upload.',
-      location: 'Lekki', address: 'Lekki Phase 2, Lagos', price: 150000000, listingCategory: 'House for sale',
+      location: 'Lekki', state: 'Lagos', address: 'Lekki Phase 2, Lagos', price: 150000000, listingCategory: 'House for sale',
       bedrooms: 4, bathrooms: 4, size: '648 sqm', seller: sellerAdebayo._id, salesRep: repIbrahim._id, status: 'Pending',
       documents: { govId: { status: 'Uploaded' }, cOfO: { status: 'Uploaded' }, surveyPlan: { status: 'Uploaded' }, deedOfAssignment: { status: 'Missing' } },
       registryComparison: { registryReference: 'LAG/2021/04418', registeredOwner: 'Adebayo Johnson', plotSize: '648 sqm' },
@@ -52,10 +52,22 @@ const seedData = async () => {
 
     await Property.create({
       title: 'Plot of land, Epe, for sale', description: 'Dry fenced 600sqm plot along Epe Expressway.',
-      location: 'Epe', address: 'Ilara-Epe Road, Epe, Lagos', price: 8500000, listingCategory: 'Land for sale',
+      location: 'Epe', state: 'Lagos', address: 'Ilara-Epe Road, Epe, Lagos', price: 8500000, listingCategory: 'Land for sale',
       bedrooms: 0, bathrooms: 0, size: '600 sqm', seller: sellerNgozi._id, salesRep: repFunke._id, status: 'Pending',
       documents: { govId: { status: 'Uploaded' }, cOfO: { status: 'Missing' }, surveyPlan: { status: 'Uploaded' }, deedOfAssignment: { status: 'Missing' } },
       registryComparison: { registryReference: 'EPE/2024/01982', registeredOwner: 'Ngozi Eze', plotSize: '600 sqm' },
+    });
+
+    await Property.create({
+      title: 'Luxury 3-bedroom residence, Maitama',
+      description: 'Elegant residence in a secure Abuja neighborhood with generous living spaces.',
+      location: 'Maitama', state: 'Abuja', address: 'Maitama, Abuja, FCT', price: 185000000,
+      listingCategory: 'House for sale', pricePeriod: 'total', bedrooms: 3, bathrooms: 4,
+      size: '420 sqm', seller: sellerNgozi._id, salesRep: repChioma._id, status: 'Verified',
+      documents: { govId: { status: 'Uploaded' }, cOfO: { status: 'Uploaded' }, surveyPlan: { status: 'Uploaded' }, deedOfAssignment: { status: 'Uploaded' } },
+      registryComparison: { registryReference: 'ABJ/2025/03210', registeredOwner: 'Ngozi Eze', plotSize: '420 sqm' },
+      officerChecks: { identityConfirmed: true, titleMatchesRegistry: true, surveyMatchesLocation: true, noDisputeFound: true },
+      officerRemarks: 'All documents verified against the Abuja Geographic Information System.',
     });
 
     await Negotiation.create({

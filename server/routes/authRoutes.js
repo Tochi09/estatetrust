@@ -10,7 +10,11 @@ router.post('/register', async (req, res) => {
     const { fullName, email, phone, password, role, officerId } = req.body;
     const allowedRoles = ['Customer', 'Seller', 'Sales Rep', 'Officer'];
     const assignedRole = role || 'Customer';
-    if (!allowedRoles.includes(assignedRole)) return res.status(400).json({ message: 'Invalid registration role' });
+    if (!allowedRoles.includes(assignedRole)) {
+      return res.status(400).json({ message: assignedRole === 'Admin'
+        ? 'Admin accounts can only be created by an existing administrator'
+        : 'Choose a valid account role' });
+    }
     if (!fullName || !email || !phone || !password) return res.status(400).json({ message: 'All fields are required' });
     if (password.length < 8) return res.status(400).json({ message: 'Password must be at least 8 characters' });
     if (await User.findOne({ email: email.toLowerCase() })) return res.status(400).json({ message: 'Email already registered. Please login.' });
@@ -56,12 +60,14 @@ router.post('/resend-code', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password, role, officerId } = req.body;
+    const allowedRoles = ['Customer', 'Seller', 'Sales Rep', 'Officer', 'Admin'];
+    if (!allowedRoles.includes(role)) return res.status(400).json({ message: 'Choose a valid sign-in role' });
     const user = await User.findOne({ email: email?.toLowerCase() });
     if (!user) return res.status(400).json({ message: 'Invalid email or password' });
     if (!user.isActive) return res.status(403).json({ message: 'Your account has been deactivated. Please contact support.' });
     if (!user.isVerified) return res.status(403).json({ message: 'Please verify your email first', unverified: true, email: user.email });
     if (!(await bcrypt.compare(password, user.password))) return res.status(400).json({ message: 'Invalid email or password' });
-    if (role && user.role !== role) return res.status(403).json({ message: `This account is registered as ${user.role}, not ${role}` });
+    if (user.role !== role) return res.status(403).json({ message: `This account is registered as ${user.role}. Choose the ${user.role} sign-in role.` });
     if (user.role === 'Officer' && (!officerId || user.officerId.toUpperCase() !== officerId.trim().toUpperCase())) {
       return res.status(403).json({ message: 'Invalid Officer ID' });
     }

@@ -6,9 +6,38 @@ const router = express.Router();
 
 router.get('/', async (req, res) => {
   try {
-    const { location, type, minPrice, maxPrice, bedrooms, search } = req.query;
+    const { location, area, state, type, minPrice, maxPrice, bedrooms, search } = req.query;
     const query = { status: 'Verified', isCustomerVerificationRequest: false };
     if (location && location !== 'All') query.location = { $regex: location, $options: 'i' };
+    if (state && state !== 'All') {
+      const stateAreaFallbacks = {
+        Lagos: ['Lekki', 'Yaba', 'Epe', 'Island', 'Mainland'],
+        Abuja: ['Maitama', 'Wuse', 'Gwarinpa', 'Jabi'],
+      };
+      if (!stateAreaFallbacks[state]) return res.status(400).json({ message: 'Choose Lagos or Abuja as the state' });
+      query.$and = [{
+        $or: [
+          { state },
+          {
+            state: { $exists: false },
+            $or: [
+              { location: { $in: stateAreaFallbacks[state].map((name) => new RegExp(`^${name}$`, 'i')) } },
+              { address: { $regex: state, $options: 'i' } },
+            ],
+          },
+        ],
+      }];
+    }
+    if (area && area !== 'All') {
+      if (!['Island', 'Mainland', 'Lekki', 'Yaba', 'Epe', 'Maitama', 'Wuse', 'Gwarinpa', 'Jabi'].includes(area)) {
+        return res.status(400).json({ message: 'Choose a valid local area' });
+      }
+      const areaTerms = area === 'Island' ? ['Lekki', 'Island']
+        : area === 'Mainland' ? ['Yaba', 'Mainland']
+          : [area];
+      const areaMatcher = { $regex: areaTerms.join('|'), $options: 'i' };
+      query.$and = [...(query.$and || []), { $or: [{ location: areaMatcher }, { address: areaMatcher }] }];
+    }
     if (type && type !== 'All') query.listingCategory = type;
     if (bedrooms && bedrooms !== 'All') query.bedrooms = { $gte: Number(bedrooms) };
     if (minPrice || maxPrice) {
@@ -48,13 +77,14 @@ const docFields = upload.fields([
 
 router.post('/', protect, docFields, async (req, res) => {
   try {
-    const { title, description, location, address, price, listingCategory, pricePeriod, bedrooms, bathrooms, size, isCustomerVerificationRequest } = req.body;
+    const { title, description, location, state, address, price, listingCategory, pricePeriod, bedrooms, bathrooms, size, isCustomerVerificationRequest } = req.body;
     const files = req.files || {};
     const imageUrls = files.images ? files.images.map((f) => `/uploads/${f.filename}`) : [];
     const property = await Property.create({
       title: title || `${listingCategory || 'Property'} in ${location || address}`,
       description: description || 'Submitted for verification on EstateTrust.',
       location: location || (address ? address.split(',')[0].trim() : 'Lagos'),
+      state: state === 'Abuja' || /abuja/i.test(`${location || ''} ${address || ''}`) ? 'Abuja' : 'Lagos',
       address: address || 'Lagos, Nigeria',
       price: Number(price) || 0,
       listingCategory: listingCategory || 'House for sale',
@@ -82,7 +112,7 @@ router.put('/:id', protect, async (req, res) => {
     if (req.user.role !== 'Admin' && property.seller.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'You can only update your own properties' });
     }
-    const editableFields = ['title', 'description', 'location', 'address', 'price', 'listingCategory', 'pricePeriod', 'bedrooms', 'bathrooms', 'size'];
+    const editableFields = ['title', 'description', 'location', 'state', 'address', 'price', 'listingCategory', 'pricePeriod', 'bedrooms', 'bathrooms', 'size'];
     editableFields.forEach((field) => {
       if (req.body[field] !== undefined) property[field] = req.body[field];
     });

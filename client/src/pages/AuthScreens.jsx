@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../api';
 
 const ROLES = ['Customer', 'Seller', 'Sales Rep', 'Officer', 'Admin'];
+const SIGNUP_ROLES = ROLES.filter((role) => role !== 'Admin');
 
 export default function AuthScreens({ onAuthSuccess }) {
   const [screen, setScreen] = useState('login');
@@ -95,14 +96,13 @@ export default function AuthScreens({ onAuthSuccess }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#EEF0FF] flex flex-col items-center justify-center p-4 auth-screen">
+    <div className="min-h-screen bg-[#FAF9F6] flex flex-col items-center justify-center overflow-x-hidden p-3 sm:p-4 auth-screen">
       <div className="auth-card auth-entrance w-full max-w-md p-6 sm:p-8">
         <div className="text-center mb-5">
-          <div className="inline-flex items-center gap-2 text-[#5B5BD6] font-extrabold text-xl">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-sm">E</span>
-            EstateTrust
+          <div className="mb-3 flex justify-center">
+            <img src="/logo.jpg" alt="EstateTrust Real Estate" className="h-28 w-44 object-contain drop-shadow-sm sm:h-32 sm:w-52" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-2">
+          <h1 className="screen-title mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
             {screen === 'login' ? 'Welcome back' : screen === 'signup' ? 'Create account' : screen === 'verify' ? 'Verify your email' : screen === 'forgot' ? 'Forgot password' : 'Change password'}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
@@ -110,11 +110,11 @@ export default function AuthScreens({ onAuthSuccess }) {
           </p>
         </div>
         {error && <div className="mb-3 p-3 rounded-xl bg-rose-50 text-rose-700 text-xs">{error}</div>}
-        {info && <div className="mb-3 p-3 rounded-xl bg-indigo-50 text-[#5B5BD6] text-xs">{info}</div>}
+        {info && <div className="mb-3 p-3 rounded-xl bg-amber-50 text-amber-900 text-xs">{info}</div>}
 
         {screen === 'login' && (
           <form onSubmit={handleLogin} className="space-y-3.5">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5" aria-label="Choose sign-in role">
               {ROLES.map((r) => (
                 <button type="button" key={r} onClick={() => setSelectedRole(r)} aria-pressed={selectedRole === r} className={`role-option px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer ${selectedRole === r ? 'is-selected' : ''}`}>
                   {r === 'Sales Rep' ? 'Sales rep' : r}
@@ -129,10 +129,11 @@ export default function AuthScreens({ onAuthSuccess }) {
               <button type="button" onClick={() => setScreen('forgot')} className="text-[#5B5BD6] underline cursor-pointer">Forgot password?</button>
             </div>
             <button type="submit" disabled={loading} className="primary-action w-full py-3 rounded-xl text-sm cursor-pointer">{loading ? 'Signing in...' : 'Sign in'}</button>
-            <p className="text-center text-xs text-slate-600">New here? <button type="button" onClick={() => setScreen('signup')} className="text-[#5B5BD6] underline cursor-pointer">Create an account</button></p>
+            <p className="text-center text-xs text-slate-600">New here? <button type="button" onClick={() => { if (selectedRole === 'Admin') setSelectedRole('Customer'); setScreen('signup'); }} className="text-[#9A7415] underline cursor-pointer">Create an account</button></p>
             <div className="pt-2 border-t border-slate-100 flex flex-wrap justify-center gap-1.5">
               <button type="button" onClick={() => quickFill('Customer', 'amaka@example.com')} className="text-[11px] px-2 py-1 rounded-lg bg-slate-100 text-slate-600 cursor-pointer">Customer</button>
               <button type="button" onClick={() => quickFill('Seller', 'adebayo@example.com')} className="text-[11px] px-2 py-1 rounded-lg bg-slate-100 text-slate-600 cursor-pointer">Seller</button>
+              <button type="button" onClick={() => quickFill('Sales Rep', 'chioma@estatetrust.ng')} className="text-[11px] px-2 py-1 rounded-lg bg-slate-100 text-slate-600 cursor-pointer">Sales rep</button>
               <button type="button" onClick={() => quickFill('Officer', 'officer@estatetrust.ng', 'LAG-0041')} className="text-[11px] px-2 py-1 rounded-lg bg-slate-100 text-slate-600 cursor-pointer">Officer</button>
               <button type="button" onClick={() => quickFill('Admin', 'admin@estatetrust.ng')} className="text-[11px] px-2 py-1 rounded-lg bg-slate-100 text-slate-600 cursor-pointer">Admin</button>
             </div>
@@ -141,12 +142,17 @@ export default function AuthScreens({ onAuthSuccess }) {
 
         {screen === 'signup' && (
           <form onSubmit={handleRegister} className="space-y-2.5">
-            <select value={selectedRole} onChange={(e) => setSelectedRole(e.target.value)} className="form-control w-full px-3.5 py-2.5 text-sm">
-              <option value="Customer">Customer looking for property</option>
-              <option value="Seller">Seller / Property owner</option>
-              <option value="Sales Rep">Sales representative</option>
-              <option value="Officer">Authentication officer</option>
-            </select>
+            <div className="space-y-2" aria-label="Choose account role">
+              <p className="text-xs font-semibold text-slate-600">Create an account as</p>
+              <div className="flex flex-wrap gap-1.5">
+                {SIGNUP_ROLES.map((role) => (
+                  <button type="button" key={role} onClick={() => setSelectedRole(role)} aria-pressed={selectedRole === role} className={`role-option rounded-full px-3 py-1.5 text-xs font-medium cursor-pointer ${selectedRole === role ? 'is-selected' : ''}`}>
+                    {role === 'Sales Rep' ? 'Sales rep' : role}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-slate-500">Admin access is assigned by an existing administrator.</p>
+            </div>
             <input type="text" required placeholder="Full name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} className="form-control w-full px-3.5 py-2 text-sm" />
             <input type="email" required placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="form-control w-full px-3.5 py-2 text-sm" />
             <input type="tel" required placeholder="Phone number" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="form-control w-full px-3.5 py-2 text-sm" />
@@ -154,13 +160,13 @@ export default function AuthScreens({ onAuthSuccess }) {
             <input type="password" required placeholder="Password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="form-control w-full px-3.5 py-2 text-sm" />
             <input type="password" required placeholder="Confirm password" value={form.confirmPassword} onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })} className="form-control w-full px-3.5 py-2 text-sm" />
             <button type="submit" disabled={loading} className="primary-action w-full py-3 rounded-xl text-sm cursor-pointer">Create account</button>
-            <p className="text-center text-xs"><button type="button" onClick={() => setScreen('login')} className="text-[#5B5BD6] underline cursor-pointer">Already registered? Sign in</button></p>
+            <p className="text-center text-xs"><button type="button" onClick={() => setScreen('login')} className="text-[#9A7415] underline cursor-pointer">Already registered? Sign in</button></p>
           </form>
         )}
 
         {screen === 'verify' && (
           <form onSubmit={handleVerify} className="space-y-4">
-            <div className="flex justify-center gap-2">
+            <div className="otp-inputs flex justify-center gap-2">
               {otp.map((d, i) => (
                 <input
                   key={i}
