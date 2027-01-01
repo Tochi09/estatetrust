@@ -125,7 +125,7 @@ export default function AuthScreens({ onAuthSuccess }) {
       <div className="auth-card auth-entrance w-full max-w-md p-6 sm:p-8">
         <div className="text-center mb-5">
           <div className="mb-3 flex justify-center">
-            <img src="/logo.jpg" alt="EstateTrust Real Estate" className="h-28 w-44 object-contain drop-shadow-sm sm:h-32 sm:w-52" />
+            <img src="/logo.png" alt="EstateTrust Real Estate" className="h-28 w-44 object-contain drop-shadow-sm sm:h-32 sm:w-52" />
           </div>
           <h1 className="screen-title mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
             {screen === 'login' ? 'Welcome back' : screen === 'signup' ? 'Create account' : screen === 'verify' ? 'Verify Your Email' : screen === 'forgot' ? 'Forgot password' : 'Change password'}

@@ -64,7 +64,7 @@ export default function AppShell({ title, user, dark, setDark, activeTab, setAct
       <div className="app-frame">
         <header className="app-header flex items-center justify-between mb-5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <img src="/logo.jpg" alt="EstateTrust Real Estate" className="h-10 w-10 shrink-0 rounded-xl bg-white object-contain shadow-sm ring-1 ring-[#C59B27]/30 sm:h-12 sm:w-12" />
+            <img src="/logo.png" alt="EstateTrust Real Estate" className="h-10 w-10 shrink-0 rounded-xl bg-white object-contain shadow-sm ring-1 ring-[#C59B27]/30 sm:h-12 sm:w-12" />
             <span className="app-header-title">{activeLabel}</span>
             <span className="hidden sm:inline-block text-xs px-2 py-0.5 rounded-full bg-[#F4F5F7] dark:bg-slate-800 text-[#0B1F3A] dark:text-amber-300 font-medium">
               {user?.role}
